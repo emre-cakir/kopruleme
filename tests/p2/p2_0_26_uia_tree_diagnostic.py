@@ -98,20 +98,31 @@ def inspect_view(root, view_name, report):
 
         try:
             child = walker.GetFirstChildElement(element)
-            siblings = 0
-            while child is not None and siblings < MAX_NODES_PER_VIEW:
-                stack.append(child)
-                siblings += 1
-                child = walker.GetNextSiblingElement(child)
         except Exception as exc:
-            errors[type(exc).__name__] += 1
+            errors["GetFirstChildElement"] += 1
             if sum(errors.values()) <= 10:
-                report.append(f"TREE_ENUMERATION_ERROR={exception_details(exc)}")
+                report.append(f"GET_FIRST_CHILD_ERROR={exception_details(exc)}")
+            continue
+
+        siblings = 0
+        while child is not None and siblings < MAX_NODES_PER_VIEW:
+            stack.append(child)
+            siblings += 1
+            try:
+                next_sibling = walker.GetNextSiblingElement(child)
+            except Exception as exc:
+                errors["GetNextSiblingElement"] += 1
+                if sum(errors.values()) <= 10:
+                    report.append(f"GET_NEXT_SIBLING_ERROR={exception_details(exc)}")
+                break
+            child = next_sibling
 
     report.append(f"VIEW={view_name}")
     report.append(f"TOTAL_NODES={visited}")
     report.append(f"NODE_LIMIT_REACHED={int(bool(stack))}")
     report.append(f"TEXT_DOCUMENT_CANDIDATES={len(candidates)}")
+    report.append(f"GET_FIRST_CHILD_ERRORS={errors['GetFirstChildElement']}")
+    report.append(f"GET_NEXT_SIBLING_ERRORS={errors['GetNextSiblingElement']}")
     report.append(f"TREE_ENUMERATION_ERRORS={sum(errors.values())}")
     report.append("CONTROL_TYPE_COUNTS_BEGIN")
     for name, count in sorted(counts.items()):
